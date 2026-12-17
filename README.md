@@ -93,7 +93,7 @@ To go back to an older release, install it by version with the downgrade allowed
 
 ## How a release is checked
 
-Every release carries `manifest.json`, which names the version and the size and SHA-256 of the app archive, and `manifest.json.sig`, an Ed25519 signature of the manifest. The installers and the app carry the public key and refuse a manifest whose signature does not verify, an archive that does not match it, and an older version than the one installed. Node is downloaded from nodejs.org and checked against the `SHASUMS256.txt` of its release.
+Every release carries `manifest.json`, which names the version and the size and SHA-256 of the app archive, and `manifest.json.sig`, an Ed25519 signature of the manifest. The installers and the app carry the public key and refuse a manifest whose signature does not verify, an archive that does not match it, and an older version than the one installed. Node is downloaded from nodejs.org, in the one version `node-sha256.txt` beside the installers names, and an archive whose SHA-256 is not the one that file holds for it is refused before it runs. An install keeps its Node until the install line runs again, which brings the version named then; a newer release that needs a newer Node than the running one is refused by the updater, and Settings says so, until the install line is run again.
 
 ## Options
 

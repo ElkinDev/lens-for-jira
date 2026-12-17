@@ -22,6 +22,8 @@
 #   LFJ_RELEASE_BASE  where releases are read, by default https://github.com/ElkinDev/lens-for-jira/releases;
 #                     a folder written by `npm run release` works as a file:// URL
 #   LFJ_NODE_DIST     where Node is downloaded: https://nodejs.org/dist, or a file:// URL
+#   LFJ_NODE_PINS     the Node version and archive sums to take, by default node-sha256.txt beside
+#                     this installer on GitHub; a file:// URL only
 #   LFJ_INSTALL_ROOT  the install folder (default below)
 #   LFJ_APPS_DIR      where the app icon (macOS) or the desktop entry (Linux) goes
 #   LFJ_RELEASE_KEY   the public key a manifest must verify against, for a test release on disk
@@ -34,6 +36,7 @@ main() {
 PUBLIC_KEY="oxncjKxRSN7xA-rMjsJBJG05c0OHV_aF1vmHht7dVqA"
 BASE="${LFJ_RELEASE_BASE:-https://github.com/ElkinDev/lens-for-jira/releases}"
 NODE_DIST="${LFJ_NODE_DIST:-https://nodejs.org/dist}"
+PINS="${LFJ_NODE_PINS:-https://raw.githubusercontent.com/ElkinDev/lens-for-jira/main/node-sha256.txt}"
 KEY="${LFJ_RELEASE_KEY:-$PUBLIC_KEY}"
 DRY="${LFJ_DRYRUN:-}"
 NOSTART="${LFJ_NOSTART:-}"
@@ -53,14 +56,15 @@ done
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'Lens for Jira was not installed: %s\n' "$*" >&2; exit 1; }
-# Over the network the trust stays with the key this installer carries and with nodejs.org, so a
-# pasted line cannot swap either for its own (security review M4 of 2026-12-17).
+# Over the network the trust stays with the key and the Node pins this installer's repository
+# holds, so a pasted line cannot swap either for its own (security review M4 of 2026-12-17).
 case "$BASE" in file:*) ;; *) [ -z "${LFJ_RELEASE_KEY:-}" ] || die "LFJ_RELEASE_KEY is taken only with a file: LFJ_RELEASE_BASE" ;; esac
 case "$NODE_DIST" in file:* | https://nodejs.org/dist) ;; *) die "LFJ_NODE_DIST takes only a file: URL" ;; esac
+case "${LFJ_NODE_PINS:-file:}" in file:*) ;; *) die "LFJ_NODE_PINS takes only a file: URL" ;; esac
 
 case "$(uname -s)" in
-    Darwin) OS=darwin; NODE_OS=darwin; NODE_KEY=osx ;;
-    Linux) OS=linux; NODE_OS=linux; NODE_KEY=linux ;;
+    Darwin) OS=darwin ;;
+    Linux) OS=linux ;;
     *) die "this installer is for macOS and Linux; on Windows use install.ps1" ;;
 esac
 case "$(uname -m)" in
@@ -75,11 +79,9 @@ fi
 if [ "$OS" = darwin ]; then
     ROOT="${LFJ_INSTALL_ROOT:-$HOME/Library/Application Support/lens-for-jira}"
     APPS="${LFJ_APPS_DIR:-$HOME/Applications}"
-    FILES_KEY="$NODE_KEY-$ARCH-tar"
 else
     ROOT="${LFJ_INSTALL_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/lens-for-jira}"
     APPS="${LFJ_APPS_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/applications}"
-    FILES_KEY="$NODE_KEY-$ARCH"
 fi
 NODE="$ROOT/runtime/node/bin/node"
 if [ -n "$PIN" ]; then RELEASE="$BASE/download/v$PIN"; else RELEASE="$BASE/latest/download"; fi
@@ -98,7 +100,7 @@ fetch "$RELEASE/manifest.json.sig" "$WORK/manifest.json.sig"
 if [ -n "$DRY" ]; then
     named="$(sed -n 's/^  "version": "\([0-9.]*\)",$/\1/p' "$WORK/manifest.json")"
     say "  (dry) release ${named:-unknown} from $RELEASE, its signature checked with the installed Node"
-    say "  (dry) the newest Node LTS for $FILES_KEY from $NODE_DIST into $ROOT/runtime/node, unless it is there"
+    say "  (dry) the Node $PINS pins for $OS-$ARCH, from $NODE_DIST into $ROOT/runtime/node, unless it is there"
     say "  (dry) unpack the release into $ROOT/versions/${named:-<version>} and name it in $ROOT/current.json"
     say "  (dry) launcher $ROOT/launcher.mjs and command $ROOT/bin/lens-for-jira"
     if [ "$OS" = darwin ]; then say "  (dry) app $APPS/Lens for Jira.app"; else say "  (dry) desktop entry $APPS/lens-for-jira.desktop"; fi
@@ -108,29 +110,27 @@ if [ -n "$DRY" ]; then
     exit 0
 fi
 [ -n "$KEY" ] || die "this installer carries no release key yet, so no release can be verified"
+
+# Node: the one version the pins name, read from beside this installer, so the Node that runs the
+# checks below is trusted as this installer is, not as nodejs.org is (owner decision 3). The line
+# names a version of three numbers, which goes into paths, or it is no pin.
+fetch "$PINS" "$WORK/node-sha256.txt"
+pin="^([0-9a-f]{64})  (node-v([0-9]+\.[0-9]+\.[0-9]+)-$OS-$ARCH\.tar\.gz)\$"
+line="$(grep -E -m 1 "$pin" "$WORK/node-sha256.txt")" || die "$PINS pins no Node for $OS-$ARCH"
+[[ "$line" =~ $pin ]] && want="${BASH_REMATCH[1]}" file="${BASH_REMATCH[2]}" PINNED="${BASH_REMATCH[3]}"
 # On macOS the install folder is also the app's data folder, which the server refuses unless it is the user's alone.
 mkdir -p "$ROOT"
 chmod 700 "$ROOT"
 
-# Node: the newest LTS that has a build for this system, verified against SHASUMS256.txt.
-fetch "$NODE_DIST/index.json" "$WORK/index.json"
-# sed reads to the end rather than head, which would close the pipe early and, under pipefail,
-# end the script with SIGPIPE once index.json is longer than the pipe buffer.
-LTS="$(grep -o '"version":"v[0-9.]*"[^}]*"lts":"[^"]*"' "$WORK/index.json" | grep "\"$FILES_KEY\"" \
-    | sed -n '1s/^"version":"v\([0-9.]*\)".*/\1/p')"
-[ -n "$LTS" ] || die "$NODE_DIST names no LTS build of Node for $FILES_KEY"
-[[ "$LTS" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "$NODE_DIST names a Node LTS whose version is not three numbers"
+# The Node in place stays when it is the pinned version; any other, older or newer, is replaced.
 HAVE=""
 if [ -x "$NODE" ]; then HAVE="$("$NODE" --version 2>/dev/null | sed 's/^v//')" || HAVE=""; fi
-if [ "$HAVE" = "$LTS" ]; then
-    say "Node $LTS: already in place"
+if [ "$HAVE" = "$PINNED" ]; then
+    say "Node $PINNED: already in place"
 else
-    file="node-v$LTS-$NODE_OS-$ARCH.tar.gz"
-    say "Downloading Node $LTS"
-    fetch "$NODE_DIST/v$LTS/SHASUMS256.txt" "$WORK/SHASUMS256.txt"
-    fetch "$NODE_DIST/v$LTS/$file" "$WORK/$file"
-    want="$(awk -v f="$file" '$2 == f {print $1}' "$WORK/SHASUMS256.txt")"
-    [ -n "$want" ] && [ "$(sha256 "$WORK/$file")" = "$want" ] || die "Node $file does not match SHASUMS256.txt"
+    say "Downloading Node $PINNED"
+    fetch "$NODE_DIST/v$PINNED/$file" "$WORK/$file"
+    [ "$(sha256 "$WORK/$file")" = "$want" ] || die "Node $file is not the archive pinned for it in $PINS"
     mkdir -p "$ROOT/runtime"
     rm -rf "$ROOT/runtime/.node-new" "$ROOT/runtime/.node-old"
     mkdir "$ROOT/runtime/.node-new"

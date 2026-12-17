@@ -10,13 +10,13 @@
 #   LFJ_DRYRUN=1          print the plan and change nothing
 #   LFJ_NOSTART=1         do not start the app at the end
 #   LFJ_NO_AUTO_UPDATE=1  turn the check for new versions off
-#   LFJ_VERSION           install that release instead of the latest; an older one than the
-#                         installed version needs LFJ_ALLOW_DOWNGRADE=1, and the version left is
-#                         then never offered again by the updater, while a newer release still is
-# Nothing is read over plain http, and a key or a Node from elsewhere only from a folder on disk:
+#   LFJ_VERSION           install that release instead of the latest; an older one than the installed
+#                         one needs LFJ_ALLOW_DOWNGRADE=1, and the updater never offers the one left again
+# Nothing is read over plain http, and a key, a Node or its pins from elsewhere only from a folder on disk:
 #   LFJ_RELEASE_BASE      where releases are read (default https://github.com/ElkinDev/lens-for-jira/releases);
 #                         a folder written by npm run release works as a file: URL
 #   LFJ_NODE_DIST         where Node is downloaded: https://nodejs.org/dist, or a file: URL
+#   LFJ_NODE_PINS         the Node version and zip sums to take (node-sha256.txt beside this file on GitHub)
 #   LFJ_INSTALL_ROOT      the install folder (default %LOCALAPPDATA%\lens-for-jira), kept yours alone
 #   LFJ_APPS_DIR          the folder of the Start menu shortcut
 #   LFJ_RELEASE_KEY       the public key a manifest must verify against, for a test release on disk
@@ -34,20 +34,18 @@
     $DryRun = Test-Flag $env:LFJ_DRYRUN
     $Base = Or-Default $env:LFJ_RELEASE_BASE 'https://github.com/ElkinDev/lens-for-jira/releases'
     $NodeDist = Or-Default $env:LFJ_NODE_DIST 'https://nodejs.org/dist'
+    $Pins = Or-Default $env:LFJ_NODE_PINS 'https://raw.githubusercontent.com/ElkinDev/lens-for-jira/main/node-sha256.txt'
     $Key = Or-Default $env:LFJ_RELEASE_KEY $PublicKey
-    $LocalAppData = Or-Default $env:LOCALAPPDATA ([Environment]::GetFolderPath('LocalApplicationData'))
-    $Root = Or-Default $env:LFJ_INSTALL_ROOT (Join-Path $LocalAppData 'lens-for-jira')
+    $Root = Or-Default $env:LFJ_INSTALL_ROOT (Join-Path (Or-Default $env:LOCALAPPDATA ([Environment]::GetFolderPath('LocalApplicationData'))) 'lens-for-jira')
     $Apps = Or-Default $env:LFJ_APPS_DIR ([Environment]::GetFolderPath('Programs'))
-    $Pin = Or-Default $env:LFJ_VERSION ''
-    $Release = if ($Pin) { "$Base/download/v$Pin" } else { "$Base/latest/download" }
+    $Release = if ($asked = Or-Default $env:LFJ_VERSION '') { "$Base/download/v$asked" } else { "$Base/latest/download" }
     $Machine = Or-Default $env:PROCESSOR_ARCHITEW6432 $env:PROCESSOR_ARCHITECTURE
     # Node has no 32-bit Windows build since version 23, so x86 is refused as install.sh refuses one.
     $Arch = if ($Machine -eq 'ARM64') { 'arm64' } elseif ($Machine -eq 'x86') { '' } else { 'x64' }
     $Node = Join-Path $Root 'runtime\node\node.exe'
     $Tar = Join-Path $env:SystemRoot 'System32\tar.exe'
     $UserHome = Or-Default $env:USERPROFILE ([Environment]::GetFolderPath('UserProfile'))
-    $Roaming = Or-Default $env:APPDATA ([Environment]::GetFolderPath('ApplicationData'))
-    $Startup = Join-Path $Roaming 'Microsoft\Windows\Start Menu\Programs\Startup'
+    $Startup = Join-Path (Or-Default $env:APPDATA ([Environment]::GetFolderPath('ApplicationData'))) 'Microsoft\Windows\Start Menu\Programs\Startup'
 
     # Over the network only https, redirects included, at the TLS 1.2 Invoke-Install sets, as
     # install.sh's curl reads, and nothing past 300 MB (security review M4, M12). The system's proxy
@@ -75,41 +73,56 @@
         }
     }
 
-    # A folder outside the profile does not get the profile's access list: one made under C:\ lets
-    # every local account change it, and so replace node.exe or the launcher. The first folder made on
-    # its path is set to this user, SYSTEM and Administrators with inheritance removed before anything
-    # is written there, and a root another account owns, or whose list lets one in, is refused, read
-    # as src/server/config/data-root.ts reads it (security review I2). An owner counts, since it can
-    # always rewrite the list; an inherit-only creator-owner entry stands for whoever makes a child.
+    # A folder outside the profile lacks the profile's access list: one made under C:\ lets every account
+    # change it, and so replace node.exe (security review I2). A root another account owns or may enter is
+    # refused, and so is one under a folder another account may change, which it could rename away to put
+    # its own in place. A new root's first missing folder is set to this user, SYSTEM and Administrators,
+    # inheritance removed, before anything is written in it, then read again, and goes if either fails.
     function Protect-Root {
         $full, $mine = [IO.Path]::GetFullPath($Root).TrimEnd('\', '/'), [IO.Path]::GetFullPath($UserHome).TrimEnd('\', '/')
         if ($full -eq $mine -or $full.StartsWith($mine + [IO.Path]::DirectorySeparatorChar, 'OrdinalIgnoreCase')) { return }
         if ([string](& (Join-Path $env:SystemRoot 'System32\whoami.exe') /user /fo csv /nh) -notmatch '"(S-1-[0-9-]+)"') { throw 'whoami named no SID for this user.' }
         $allowed = @($Matches[1], 'SY', 'S-1-5-18', 'BA', 'S-1-5-32-544')
+        # Above the root TrustedInstaller, which owns C:\, counts as the SYSTEM its service runs as.
+        $above = $allowed + 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
+        for ($up = [IO.Path]::GetDirectoryName($full); $up; $up = [IO.Path]::GetDirectoryName($up)) {
+            $others = if (Test-Path -LiteralPath $up) { @(Get-Others $up $above $true) -join ', ' }
+            if ($others) { throw ($up + ' lets other accounts change it (' + $others + '), so one could put its own folder in place of ' + $Root + '. Name a folder in LFJ_INSTALL_ROOT under folders that are yours alone.') }
+        }
         if (-not (Test-Path -LiteralPath $Root)) {
             for ($top = $Root; -not (Test-Path -LiteralPath (Split-Path $top -Parent)); $top = Split-Path $top -Parent) { }
             $null = New-Item -ItemType Directory -Path $top
             & (Join-Path $env:SystemRoot 'System32\icacls.exe') $top /inheritance:r /grant:r ('*' + $allowed[0] + ':(OI)(CI)F') '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
-            # Whatever another account put in it before the list was set is refused too.
-            if ($LASTEXITCODE -ne 0 -or (Get-ChildItem -Force -LiteralPath $top)) { throw ('the access list of ' + $top + ' could not be made yours alone.') }
+            # Anything another account put in it or kept on it first is refused too; only an empty folder goes.
+            if ($LASTEXITCODE -ne 0 -or (Get-ChildItem -Force -LiteralPath $top) -or @(Get-Others $top $allowed $false)) { try { [IO.Directory]::Delete($top) } catch { }; throw ('the access list of ' + $top + ' could not be made yours alone.') }
             $null = New-Item -ItemType Directory -Force -Path $Root
         }
-        $sddl = (Get-Acl -LiteralPath $Root).Sddl
-        $others = @(if ($sddl -cmatch '^O:(S-[0-9-]+|[A-Z]{2})' -and $allowed -notcontains $Matches[1]) { $Matches[1] })
+        if ($others = @(Get-Others $Root $allowed $false) -join ', ') { throw ($Root + ' lets other accounts in (' + $others + '). Remove it, or name a new folder in LFJ_INSTALL_ROOT.') }
+    }
+
+    # The accounts beyond $Allowed that own a folder or that its list lets in, read as data-root.ts reads it:
+    # on the root any right but an inherit-only creator-owner entry, $Above it only a right to change it, and
+    # on the drive, where C:\ lets every account add a folder, only one over what it holds or over its list.
+    function Get-Others([string]$Path, [string[]]$Allowed, [bool]$Above) {
+        $sddl = (Get-Acl -LiteralPath $Path).Sddl
+        if ($sddl -cmatch '^O:(S-[0-9-]+|[A-Z]{2})' -and $Allowed -notcontains $Matches[1]) { $Matches[1] }
         $dacl = (($sddl -csplit 'D:', 2)[1] -csplit 'S:', 2)[0]
-        if (-not $dacl -or $dacl.StartsWith('NO_ACCESS_CONTROL')) { $others += 'no DACL' }
-        foreach ($ace in [regex]::Matches($dacl, '\(([^;()]*);([^;()]*);[^;()]*;[^;()]*;[^;()]*;([^;()]+)[^()]*\)')) {
-            $type, $flags, $who = $ace.Groups[1].Value, $ace.Groups[2].Value, $ace.Groups[3].Value
-            if (@('A', 'OA', 'XA', 'ZA') -ccontains $type -and $allowed -notcontains $who -and -not ($who -in 'CO', 'S-1-3-0' -and $flags.Contains('IO'))) { $others += $who }
+        if (-not $dacl -or $dacl.StartsWith('NO_ACCESS_CONTROL')) { 'no DACL' }
+        $mask, $names = if ($Path -ne [IO.Path]::GetPathRoot($Path)) { 0x500D0046, 'GA|GW|FA|FW|SD|WD|WO|DT|DC|LC' } else { 0x100C0040, 'GA|FA|WD|WO|DT' }
+        foreach ($ace in [regex]::Matches($dacl, '\(([^;()]*);([^;()]*);([^;()]*);[^;()]*;[^;()]*;([^;()]+)[^()]*\)')) {
+            $type, $flags, $rights, $who = 1..4 | ForEach-Object { $ace.Groups[$_].Value }
+            $change = if ($rights -like '0x*') { [Convert]::ToInt64($rights.Substring(2), 16) -band $mask } else { $rights -cmatch ('^(..)*(' + $names + ')') }
+            $counts = if ($Above) { $change -and -not $flags.Contains('IO') } else { -not ($who -in 'CO', 'S-1-3-0' -and $flags.Contains('IO')) }
+            if (@('A', 'OA', 'XA', 'ZA') -ccontains $type -and $Allowed -notcontains $who -and $counts) { $who }
         }
-        if ($others.Count) { throw ($Root + ' lets other accounts in (' + ($others -join ', ') + '). Remove it, or name a new folder in LFJ_INSTALL_ROOT.') }
     }
 
     function Invoke-Install {
-        # Over the network the trust stays with the key this installer carries and with nodejs.org,
-        # so a pasted line cannot swap either for its own (security review M4).
+        # Over the network the trust stays with the key and the Node pins this installer's repository
+        # holds, so a pasted line cannot swap either for its own (security review M4).
         if ($Base -notmatch '^file:' -and (Or-Default $env:LFJ_RELEASE_KEY '')) { throw 'LFJ_RELEASE_KEY is taken only with a file: LFJ_RELEASE_BASE.' }
         if ($NodeDist -notmatch '^file:' -and $NodeDist -ne 'https://nodejs.org/dist') { throw 'LFJ_NODE_DIST takes only a file: URL.' }
+        if ((Or-Default $env:LFJ_NODE_PINS 'file:') -notmatch '^file:') { throw 'LFJ_NODE_PINS takes only a file: URL.' }
         if (-not $Arch) { throw ('no Node build exists for ' + $Machine + ' Windows.') }
         Say ('Lens for Jira: installing for win-' + $Arch + ' into ' + $Root)
         $work = Join-Path ([IO.Path]::GetTempPath()) ('lens-for-jira-' + [guid]::NewGuid().ToString('N'))
@@ -122,7 +135,7 @@
             if ($DryRun) {
                 $named = (Get-Content -Raw (Join-Path $work 'manifest.json') | ConvertFrom-Json).version
                 Say ('[plan] release ' + $named + ' from ' + $Release + ', its signature checked with the installed Node')
-                Say ('[plan] the newest Node LTS for win-' + $Arch + ' from ' + $NodeDist + ' into ' + (Join-Path $Root 'runtime\node'))
+                Say ('[plan] the Node ' + $Pins + ' pins for win-' + $Arch + ', from ' + $NodeDist + ' into ' + (Join-Path $Root 'runtime\node'))
                 Say ('[plan] unpack the release into ' + (Join-Path $Root ('versions\' + $named)) + ' and name it in current.json')
                 Say ('[plan] Start menu shortcut ' + (Join-Path $Apps 'Lens for Jira.lnk'))
                 Say ('[plan] start at sign-in ' + (Join-Path $Startup 'Lens for Jira.lnk') + ', unless it was turned off in Settings')
@@ -131,31 +144,23 @@
             }
             if (-not $Key) { throw 'this installer carries no release key yet.' }
             if (-not (Test-Path -LiteralPath $Tar)) { Say ('Lens for Jira needs ' + $Tar + ', which Windows 10 1803 and later include.'); return 1 }
+            # Node: the version the pins beside this installer name, so the Node that runs the checks below is
+            # trusted as this installer is, not as nodejs.org is; it goes into paths, so it is three numbers.
+            Get-File $Pins (Join-Path $work 'node-sha256.txt')
+            $pin = Select-String -CaseSensitive -LiteralPath (Join-Path $work 'node-sha256.txt') -Pattern ('^([0-9a-f]{64})  (node-v([0-9]+\.[0-9]+\.[0-9]+)-win-' + $Arch + '\.zip)$') | Select-Object -First 1
+            if (-not $pin) { throw ($Pins + ' pins no Node for win-' + $Arch + '.') }
+            $want, $zip, $pinned = @(1, 2, 3 | ForEach-Object { $pin.Matches[0].Groups[$_].Value })
             Protect-Root
             $null = New-Item -ItemType Directory -Force -Path (Join-Path $Root 'runtime')
 
-            # Node: the newest LTS with a zip for this system, checked against SHASUMS256.txt.
-            Get-File "$NodeDist/index.json" (Join-Path $work 'index.json')
-            # Windows PowerShell 5.1 hands a parsed JSON array down the pipe as one object, so it is
-            # held in a variable first and then enumerated.
-            $index = Get-Content -Raw (Join-Path $work 'index.json') | ConvertFrom-Json
-            $entry = $index | Where-Object { $_.lts -and ($_.files -contains ('win-' + $Arch + '-zip')) } | Select-Object -First 1
-            if (-not $entry) { throw ($NodeDist + ' names no LTS zip of Node for win-' + $Arch + '.') }
-            # The version goes into paths, so it is three numbers or nothing (security review M3).
-            $lts = ([string]$entry.version).TrimStart('v')
-            if ($lts -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\z') { throw ($NodeDist + ' names a Node LTS whose version is not three numbers.') }
-            # A node.exe that does not start reads as none, as in install.sh, and is replaced.
             $have = if (Test-Path -LiteralPath $Node) { try { ([string](& $Node --version)).Trim().TrimStart('v') } catch { '' } }
-            if ($have -eq $lts) {
-                Say ('Node ' + $lts + ': already in place')
+            if ($have -eq $pinned) {
+                Say ('Node ' + $pinned + ': already in place')
             } else {
-                $zip = 'node-v' + $lts + '-win-' + $Arch + '.zip'
-                Say ('Downloading Node ' + $lts)
-                Get-File "$NodeDist/v$lts/SHASUMS256.txt" (Join-Path $work 'SHASUMS256.txt')
-                Get-File "$NodeDist/v$lts/$zip" (Join-Path $work $zip)
-                $want = (Get-Content (Join-Path $work 'SHASUMS256.txt') | Where-Object { $_ -match ('  ' + [regex]::Escape($zip) + '$') } | Select-Object -First 1)
+                Say ('Downloading Node ' + $pinned)
+                Get-File "$NodeDist/v$pinned/$zip" (Join-Path $work $zip)
                 $got = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $work $zip)).Hash.ToLowerInvariant()
-                if (-not $want -or $want.Split(' ')[0] -ne $got) { throw ($zip + ' does not match SHASUMS256.txt.') }
+                if ($got -cne $want) { throw ($zip + ' is not the archive pinned for it in ' + $Pins + '.') }
                 $nodeNew = Join-Path $Root 'runtime\.node-new'
                 if (Test-Path -LiteralPath $nodeNew) { Remove-Item -Recurse -Force -LiteralPath $nodeNew }
                 $null = New-Item -ItemType Directory -Path $nodeNew
@@ -264,11 +269,8 @@ if (command === "manifest") {
                 Move-Item -LiteralPath $staging -Destination $target
                 Say ('Version ' + $version + ': unpacked')
             }
-            # The release's own script puts the verified version in place, as install.sh runs its
-            # app-entry.sh: the new Node, current.json, the launcher, its commands, update.json, the
-            # start at sign-in and the Start menu shortcut. Read as text and run as a script block, it
-            # needs no $PSScriptRoot and the execution policy does not stop it, so it runs alike from
-            # a file and through irm | iex. Its lines go to the host: this function's output is its code.
+            # The release's place-version.ps1 puts this version in place, run from its text as its header says;
+            # its lines go to the host, since this function's output is its code.
             $place = [scriptblock]::Create([IO.File]::ReadAllText((Join-Path $target 'scripts\app\place-version.ps1')))
             & $place $Root $Apps $Node $nodeNew $verify $version (Test-Flag $env:LFJ_NO_AUTO_UPDATE) | Out-Host
             Say ''
@@ -285,8 +287,7 @@ if (command === "manifest") {
         }
     }
 
-    # Any failure ends with one line, as install.sh's die does, and the last value the function
-    # returns is the code, whatever a tool printed before it.
+    # A failure ends in one line, as in install.sh; the code is the last value out, whatever a tool printed.
     try {
         $code = [int](@(Invoke-Install) | Select-Object -Last 1)
     } catch {
