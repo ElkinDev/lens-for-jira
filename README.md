@@ -1,0 +1,131 @@
+# Lens for Jira
+
+Lens for Jira is a local app that reads your Jira Cloud boards and shows them in your browser: your day, the board, the backlog, the stand-up and the releases. It runs on your own computer, talks only to your Jira site, and keeps your API token in the system's protected store.
+
+This repository holds the installers and the releases. Installing needs no administrator rights and nothing installed first: the installer brings its own copy of Node.
+
+## Install
+
+macOS and Linux, in Terminal:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ElkinDev/lens-for-jira/main/install.sh | bash
+```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/ElkinDev/lens-for-jira/main/install.ps1 | iex
+```
+
+The line is written for Windows PowerShell, which comes with Windows, and runs in PowerShell 7 too. If Windows PowerShell answers that it could not create an SSL/TLS secure channel, turn TLS 1.2 on for that window and run the line again:
+
+```powershell
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+```
+
+If Windows Defender stops the line above (it sometimes flags any script piped into PowerShell), save the installer and run it as a file instead:
+
+```powershell
+irm https://raw.githubusercontent.com/ElkinDev/lens-for-jira/main/install.ps1 -OutFile $HOME\lens-install.ps1; powershell -NoProfile -ExecutionPolicy Bypass -File $HOME\lens-install.ps1
+```
+
+When it finishes you have:
+
+| System | App | Program folder | Settings, cache and logs |
+|---|---|---|---|
+| macOS 13.5 or later | Lens for Jira in `~/Applications`, found by Spotlight and Launchpad | `~/Library/Application Support/lens-for-jira` | `~/Library/Application Support/lens-for-jira`, `~/Library/Caches/lens-for-jira` and `~/Library/Logs/lens-for-jira` |
+| Windows 10 (1803) or later, x64 or arm64 | Lens for Jira in the Start menu | `%LOCALAPPDATA%\lens-for-jira` | `%LOCALAPPDATA%\lens-for-jira` |
+| Linux (x64 or arm64, glibc 2.28 or later) | Lens for Jira in your applications menu, and `~/.local/share/lens-for-jira/bin/lens-for-jira` | `~/.local/share/lens-for-jira` | `~/.config/lens-for-jira`, `~/.cache/lens-for-jira` and `~/.local/state/lens-for-jira` |
+
+## First start: your Jira API token
+
+Lens for Jira signs in to Jira with your email and an API token. Make the token first:
+
+1. Open https://id.atlassian.com/manage-profile/security/api-tokens and sign in with your Atlassian account.
+2. Choose **Create API token** (the classic token, not the one with scopes).
+3. Give it a name you will recognise, such as `Lens for Jira`, pick an expiry date, and choose **Create**.
+4. Copy the token. Atlassian shows it only once.
+
+On macOS and Windows the installer starts Lens for Jira when it finishes (unless you asked it not to), which opens your browser on the welcome screen; on Linux, open it from your applications menu. Nothing is asked in a terminal:
+
+1. Type your site, the address of your Jira, such as `<your-site>.atlassian.net`. A link copied from any Jira page works too. A site outside atlassian.net asks you to tick **This is my company's Jira** before the token is ever sent there.
+2. Type the email you sign in to Jira with.
+3. Press **Paste token**. A window of your system opens: paste the token there and confirm.
+4. Pick the board you work on. When the link you typed in step 1 was a board's, that board is already picked.
+5. Optionally, pick the logo Lens for Jira shows.
+
+The token goes from that window straight to the system's protected store, the login keychain on macOS and a file only your Windows account can decrypt on Windows, and never passes through the web page. Lens for Jira checks it against Jira before it moves on to the board. You can change the board later under **Settings**, **Board**.
+
+On Linux the window is zenity's. Without zenity, the token is asked in a terminal instead: run `~/.local/share/lens-for-jira/bin/lens-for-jira --connect`. Linux keeps the token for the current run only.
+
+When the token expires, or to change the account, choose **Disconnect from Jira** under **Settings**, **Disconnect**, and confirm with **Disconnect and remove**. Lens for Jira forgets the connection and what it keeps of your Jira on this computer, changes nothing in Jira, and leads back to the welcome screen. The connect command still asks in a terminal if you prefer it:
+
+```sh
+~/Library/Application\ Support/lens-for-jira/bin/lens-for-jira --connect        # macOS
+~/.local/share/lens-for-jira/bin/lens-for-jira --connect                         # Linux
+& "$env:LOCALAPPDATA\lens-for-jira\bin\lens-for-jira.cmd" --connect              # Windows
+```
+
+The app keeps running in the background after the browser opens, with no terminal or console window; on macOS and Windows its lines go to `launcher.log` in the program folder. To stop it, run the same command with `--stop`.
+
+To try it without a Jira account, add `--mode=demo`: it starts on made-up data.
+
+## Start when you sign in
+
+The install also sets Lens for Jira to start when you sign in to your computer. It starts in the background and opens no browser, so when you open the app it is already running and the page opens at once. Turn it off or on under **Settings**, **This computer**, with **Start Lens when I sign in**; running the install line again keeps your choice. Nothing here needs administrator rights:
+
+| System | What starts it | Where to see it |
+|---|---|---|
+| macOS | a LaunchAgent, `~/Library/LaunchAgents/io.github.elkindev.lens-for-jira.plist` | System Settings, General, Login Items, under Allow in the Background |
+| Windows | a shortcut in your Startup folder, `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Lens for Jira.lnk` | Task Manager, Startup apps |
+| Linux | an autostart entry, `~/.config/autostart/lens-for-jira.desktop` | your desktop's startup applications |
+
+On macOS, a copy started this way that stops with an error is started again after 30 seconds; one stopped with `--stop` stays stopped until the next sign-in. Turning it off in Task Manager shows as off in Settings, and turning it on in Settings turns it on again. On macOS use the switch in Settings rather than the one in Login Items, which Settings cannot read.
+
+## Updates
+
+Lens for Jira checks this repository's latest release when it starts and every six hours after that. A newer version is downloaded and checked in the background; the bar then shows **Version X ready** with **Restart now**. Restarting opens the new version in a new tab; otherwise it starts the next time Lens for Jira starts. If a new version fails to start, Lens for Jira goes back to the one before by itself and does not offer that version again.
+
+The check sends nothing about you or your Jira: one request to GitHub's releases API, with no account, and when a newer release is there, the download of its manifest and archive from this repository. Turn it off under **Settings**, **This computer**, with **Update automatically**, or install with `--no-auto-update` (macOS and Linux) or `$env:LFJ_NO_AUTO_UPDATE = "1"` (Windows). Running the install line again always updates to the latest release, and keeps your settings, data and token.
+
+To go back to an older release, install it by version with the downgrade allowed: `curl -fsSL .../install.sh | LFJ_ALLOW_DOWNGRADE=1 bash -s -- --version X.Y.Z` on macOS and Linux, or `$env:LFJ_VERSION = "X.Y.Z"; $env:LFJ_ALLOW_DOWNGRADE = "1"` before the line on Windows. The version you left is then never offered again, so the app stays on the older one, while a release newer than the one you left is still offered. Running the install line again without `--version` brings back the latest release, the one you left included.
+
+## How a release is checked
+
+Every release carries `manifest.json`, which names the version and the size and SHA-256 of the app archive, and `manifest.json.sig`, an Ed25519 signature of the manifest. The installers and the app carry the public key and refuse a manifest whose signature does not verify, an archive that does not match it, and an older version than the one installed. Node is downloaded from nodejs.org and checked against the `SHASUMS256.txt` of its release.
+
+## Options
+
+macOS and Linux take options after `bash -s --`, for example `curl -fsSL .../install.sh | bash -s -- --version 0.3.0`. Windows reads them from environment variables set before the line; they stay set for that PowerShell window, so open a new window, or remove one with `Remove-Item Env:LFJ_VERSION`, before a run that should go without them.
+
+| macOS and Linux | Windows | What it does |
+|---|---|---|
+| `--dry-run` | `$env:LFJ_DRYRUN = "1"` | says what it would do and changes nothing |
+| `--no-start` | `$env:LFJ_NOSTART = "1"` | does not start the app at the end |
+| `--no-auto-update` | `$env:LFJ_NO_AUTO_UPDATE = "1"` | turns the check for new versions off |
+| `--version X.Y.Z` | `$env:LFJ_VERSION = "X.Y.Z"` | installs that release instead of the latest |
+| `LFJ_ALLOW_DOWNGRADE=1` | `$env:LFJ_ALLOW_DOWNGRADE = "1"` | lets `--version` install an older release than the one installed |
+| `LFJ_INSTALL_ROOT=<folder>` | `$env:LFJ_INSTALL_ROOT = "<folder>"` | installs the program into another folder; settings, cache and logs stay where the table above says, and the uninstaller needs the same value |
+
+## Uninstall
+
+macOS and Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ElkinDev/lens-for-jira/main/uninstall.sh | bash
+```
+
+Windows:
+
+```powershell
+irm https://raw.githubusercontent.com/ElkinDev/lens-for-jira/main/uninstall.ps1 | iex
+```
+
+This removes the app, its versions, its copy of Node and the start when you sign in, and keeps your settings, cache, logs and stored token, so installing again picks up where you were. To remove those too, add `--purge` (`curl ... | bash -s -- --purge`) on macOS and Linux, or set `$env:LFJ_PURGE = "1"` before the line on Windows. On macOS the purge also removes every token Lens for Jira stored in the login keychain; on Windows it removes `%LOCALAPPDATA%\lens-for-jira`, which holds the settings, cache, logs and protected token, and the program folder if you moved it. If you installed with `LFJ_INSTALL_ROOT`, set the same value before the uninstall line.
+
+If the uninstaller on Windows says some files are still in use, close Lens for Jira, or sign out and in, and run it again.
+
+## License
+
+Apache License 2.0.
