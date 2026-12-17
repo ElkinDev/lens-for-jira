@@ -278,17 +278,22 @@ fi
 bash "$ROOT/versions/$VERSION/scripts/app/app-entry.sh" "$ROOT" "$APPS" "$VERSION" \
     || say "The app entry was not written; start Lens with $ROOT/bin/lens-for-jira."
 say ""
+# Only a first install promises the welcome screen: a copy already in place may be connected.
 if [ "$OS" = darwin ]; then
     APP="$APPS/Lens for Jira.app"
     say "Lens for Jira $VERSION is installed: $APP"
-    say "Open it from Spotlight or Launchpad. The first start opens your browser on the welcome screen:"
-    say "type your Jira site and email, then press Paste token."
+    if [ -z "$INSTALLED" ]; then
+        say "Open it from Spotlight or Launchpad. The first start opens your browser on the welcome screen:"
+        say "type your Jira site and email, then press Paste token."
+    else say "Open it from Spotlight or Launchpad. Version $VERSION is in place, and Lens opens as before."; fi
     if [ -z "$NOSTART" ]; then open "$APP"; fi
 else
     say "Lens for Jira $VERSION is installed. Start it from your applications menu, or run:"
     say "  \"$ROOT/bin/lens-for-jira\""
-    say "The first start opens your browser on the welcome screen: type your Jira site and email, then"
-    say "press Paste token. Without zenity, run it with --connect in a terminal for the token instead."
+    if [ -z "$INSTALLED" ]; then
+        say "The first start opens your browser on the welcome screen: type your Jira site and email, then"
+        say "press Paste token. Without zenity, run it with --connect in a terminal for the token instead."
+    else say "Version $VERSION is in place, and Lens opens as before."; fi
 fi
 }
 

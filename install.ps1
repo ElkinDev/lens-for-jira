@@ -275,7 +275,7 @@ if (command === "manifest") {
             & $place $Root $Apps $Node $nodeNew $verify $version (Test-Flag $env:LFJ_NO_AUTO_UPDATE) | Out-Host
             Say ''
             Say ('Lens for Jira ' + $version + ' is installed. Start it from the Start menu: Lens for Jira.')
-            Say 'The first start opens your browser on the welcome screen: type your Jira site and email, then press Paste token.'
+            Say $(if ($installed) { 'Version ' + $version + ' is in place, and Lens opens as before.' } else { 'The first start opens your browser on the welcome screen: type your Jira site and email, then press Paste token.' })
             $background = Join-Path $Root 'bin\lens-for-jira-background.cmd'
             if (-not (Test-Flag $env:LFJ_NOSTART)) { Start-Process -FilePath $background -ArgumentList '--mode=live' -WorkingDirectory $Root -WindowStyle Hidden }
             return 0
