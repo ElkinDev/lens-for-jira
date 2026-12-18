@@ -95,6 +95,35 @@ To go back to an older release, install it by version with the downgrade allowed
 
 Every release carries `manifest.json`, which names the version and the size and SHA-256 of the app archive, and `manifest.json.sig`, an Ed25519 signature of the manifest. The installers and the app carry the public key and refuse a manifest whose signature does not verify, an archive that does not match it, and an older version than the one installed. Node is downloaded from nodejs.org, in the one version `node-sha256.txt` beside the installers names, and an archive whose SHA-256 is not the one that file holds for it is refused before it runs. An install keeps its Node until the install line runs again, which brings the version named then; a newer release that needs a newer Node than the running one is refused by the updater, and Settings says so, until the install line is run again.
 
+## Node.js
+
+You do not need Node to use Lens for Jira. The installer downloads Node 26.15.1 from nodejs.org, the version `node-sha256.txt` pins, checks the archive's SHA-256 against that list before anything in it runs, and unpacks it into the app's own folder:
+
+| System | The app's Node |
+|---|---|
+| Windows | `%LOCALAPPDATA%\lens-for-jira\runtime\node` |
+| macOS | `~/Library/Application Support/lens-for-jira/runtime/node` |
+| Linux | `~/.local/share/lens-for-jira/runtime/node` (under `$XDG_DATA_HOME` when that is set) |
+
+It needs no administrator rights and does not change your PATH, and the app always starts that copy by its full path. A Node already on your computer, 22, 24 or any other, is left alone, and the two live side by side.
+
+The app needs Node 26 or later, the line it is built and tested on; its local store uses Node's built-in `node:sqlite`. The launcher refuses an older Node and says what to install.
+
+If you run Lens for Jira from its source in a terminal and do not want to install Node 26, you can borrow the app's Node for one window. Put its folder first on that window's PATH:
+
+```powershell
+$env:Path = "$env:LOCALAPPDATA\lens-for-jira\runtime\node;" + $env:Path                    # Windows PowerShell
+```
+
+```sh
+export PATH="$HOME/Library/Application Support/lens-for-jira/runtime/node/bin:$PATH"       # macOS, bash or zsh
+export PATH="${XDG_DATA_HOME:-$HOME/.local/share}/lens-for-jira/runtime/node/bin:$PATH"    # Linux, bash or zsh
+```
+
+`node --version` then names the app's Node, and `npm` comes from the same folder: the Windows zip keeps `npm.cmd` beside `node.exe`, and the macOS and Linux archives keep `npm` in `bin`. The change lasts only for that window; close it and your own Node is back. Do not run `npm install -g` while it is set: npm would write the global packages inside the app's folder, and an install that brings another Node version, or the uninstaller, removes that folder and them with it. If you installed with `LFJ_INSTALL_ROOT`, use the same `runtime/node` path under that folder instead.
+
+The other way is Node 26's portable archive from https://nodejs.org (the `.zip` on Windows, the `.tar.gz` on macOS and Linux), unpacked in a folder of your own and put first on the PATH of the window in the same way (its `bin` folder on macOS and Linux).
+
 ## Options
 
 macOS and Linux take options after `bash -s --`, for example `curl -fsSL .../install.sh | bash -s -- --version 0.3.0`. Windows reads them from environment variables set before the line; they stay set for that PowerShell window, so open a new window, or remove one with `Remove-Item Env:LFJ_VERSION`, before a run that should go without them.
