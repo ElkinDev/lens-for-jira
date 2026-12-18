@@ -4,6 +4,22 @@ Lens for Jira is a local app that reads your Jira Cloud boards and shows them in
 
 This repository holds the installers and the releases. Installing needs no administrator rights and nothing installed first: the installer brings its own copy of Node.
 
+## See it
+
+![Lens for Jira in use: Home, the active sprint, an issue opened and closed, the map by person, the dashboard, a release and the timeline](media/walkthrough-animated.png)
+
+[Watch the same tour as an MP4 video](media/walkthrough.mp4) (43 seconds, no sound).
+
+The video and the pictures come from the built-in demo (`--mode=demo`): the team, the issues, the sprints and the dates are made up, and no real Jira was involved.
+
+| | |
+|---|---|
+| [![Home](media/home.png)](media/home.png)<br>**Home**: what needs you today, the team's load and what changed lately. | [![The board with an issue open](media/board-issue-sheet.png)](media/board-issue-sheet.png)<br>**Board**: an issue open in its sheet, over the sprint's columns. |
+| [![Active sprint, map by person](media/active-sprint-map.png)](media/active-sprint-map.png)<br>**Active sprint**: the map by person, one row per owner. | [![Dashboard](media/dashboard.png)](media/dashboard.png)<br>**Dashboard**: the last days, the sprint at a glance, burndown and workload. |
+| [![A release](media/release.png)](media/release.png)<br>**Release**: one version's issues, progress and burn-up. | [![Timeline](media/timeline-story-map.png)](media/timeline-story-map.png)<br>**Timeline**: the story map, where each sprint's stories came from. |
+| [![Stand-up](media/stand-up.png)](media/stand-up.png)<br>**Stand-up**: what is worth raising, then one turn per person. | [![Welcome screen](media/welcome.png)](media/welcome.png)<br>**Welcome**: the first step of connecting to your Jira. |
+| [![The board in the dark theme](media/board-dark.png)](media/board-dark.png)<br>**Dark theme**: the same board in the dark theme, which follows your system or the one you pick. | |
+
 ## Install
 
 macOS and Linux, in Terminal:
