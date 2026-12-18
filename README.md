@@ -85,7 +85,7 @@ On macOS, a copy started this way that stops with an error is started again afte
 
 ## Updates
 
-Lens for Jira checks this repository's latest release when it starts and every six hours after that. A newer version is downloaded and checked in the background; the bar then shows **Version X ready** with **Restart now**. Restarting opens the new version in a new tab; otherwise it starts the next time Lens for Jira starts. If a new version fails to start, Lens for Jira goes back to the one before by itself and does not offer that version again.
+Lens for Jira checks this repository's latest release when it starts and every six hours after that. A newer version is downloaded and checked in the background; the bar then shows **X ready** with **Restart**, and while it does the search field and the sync status show only their icons, so the rest of the bar keeps its room. Restarting opens the new version in a new tab; otherwise it starts the next time Lens for Jira starts. If a new version fails to start, Lens for Jira goes back to the one before by itself and does not offer that version again.
 
 The check sends nothing about you or your Jira: one request to GitHub's releases API, with no account, and when a newer release is there, the download of its manifest and archive from this repository. Turn it off under **Settings**, **This computer**, with **Update automatically**, or install with `--no-auto-update` (macOS and Linux) or `$env:LFJ_NO_AUTO_UPDATE = "1"` (Windows). Running the install line again always updates to the latest release, and keeps your settings, data and token.
 
