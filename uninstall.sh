@@ -58,7 +58,7 @@ if [ -f "$LOGIN" ] && [ "$(uname -s)" = Darwin ] && [ -z "$DRY" ] && [ "$LAUNCHC
     "$LAUNCHCTL" bootout "gui/$(id -u)/io.github.elkindev.lens-for-jira" >/dev/null 2>&1 || true
 fi
 remove "$LOGIN"
-for item in versions runtime bin launcher.mjs launcher.log current.json update.json update-check.json start-at-login.json; do
+for item in versions runtime bin launcher.mjs launcher.log current.json update.json update-check.json start-at-login.json open-at-login.json; do
     remove "$ROOT/$item"
 done
 remove "$ENTRY"

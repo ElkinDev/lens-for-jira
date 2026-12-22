@@ -82,7 +82,7 @@
             & $Node (Join-Path $Root 'launcher.mjs') --stop | Out-Null
             if ($LASTEXITCODE -eq 0) { Say 'Any running copy was stopped.' }
         }
-        foreach ($item in @('versions', 'runtime', 'bin', 'launcher.mjs', 'launcher.log', 'current.json', 'update.json', 'update-check.json', 'start-at-login.json')) {
+        foreach ($item in @('versions', 'runtime', 'bin', 'launcher.mjs', 'launcher.log', 'current.json', 'update.json', 'update-check.json', 'start-at-login.json', 'open-at-login.json')) {
             Remove-Path (Join-Path $Root $item)
         }
     }

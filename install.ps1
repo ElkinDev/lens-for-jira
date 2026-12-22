@@ -175,7 +175,7 @@
             $verify = Join-Path $work 'verify.mjs'
             [IO.File]::WriteAllText($verify, @'
 import { createHash, createPublicKey, verify } from "node:crypto";
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { globSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 const [command, ...args] = process.argv.slice(2);
 const VERSION = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/;
@@ -185,9 +185,21 @@ const order = (a, b) => {
 	for (let i = 0; i < 3; i += 1) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
 	return 0;
 };
-const readCurrent = (root) => {
+const writeCurrent = (root, current) => {
 	const file = path.join(root, "current.json");
-	return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+	writeFileSync(`${file}.tmp`, `${JSON.stringify(current, null, 2)}\n`, { flush: true });
+	renameSync(`${file}.tmp`, file);
+};
+const readCurrent = (root) => {
+	try { return JSON.parse(readFileSync(path.join(root, "current.json"), "utf8")); }
+	catch (error) { if (!(error instanceof SyntaxError)) return null; }
+	// A power cut left it cut: as the launcher does, the newest whole version there is written as the installed one.
+	const [version, previous = null] = globSync("*/scripts/start.mjs", { cwd: path.join(root, "versions") })
+		.map((script) => script.split(path.sep, 1)[0]).filter((name) => VERSION.test(name)).sort((a, b) => order(b, a));
+	if (version === undefined) return null;
+	const current = { version, previous, trial: false, failed: [] };
+	writeCurrent(root, current);
+	return current;
 };
 if (command === "manifest") {
 	const [file, sigFile, key] = args;
@@ -229,9 +241,7 @@ if (command === "manifest") {
 		: named === next ? { ...before, failed }
 		: started !== next ? { version: next, previous: started, trial: true, failed }
 		: { version: next, previous: null, trial: false, failed };
-	const file = path.join(root, "current.json");
-	writeFileSync(`${file}.tmp`, `${JSON.stringify(current, null, 2)}\n`);
-	renameSync(`${file}.tmp`, file);
+	writeCurrent(root, current);
 	// The folders to keep: the new version, the one to go back to, and the one current.json
 	// named before, which may be the one running or starting now.
 	console.log([...new Set([next, current.previous, named].filter(Boolean))].join(" "));
