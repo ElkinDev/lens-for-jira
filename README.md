@@ -89,7 +89,7 @@ To try it without a Jira account, add `--mode=demo`: it starts on made-up data.
 
 ## Start when you sign in
 
-The install also sets Lens for Jira to start when you sign in to your computer. It starts in the background and opens no browser, so when you open the app it is already running and the page opens at once. Turn it off or on under **Settings**, **This computer**, with **Start Lens when I sign in**; running the install line again keeps your choice. Nothing here needs administrator rights:
+The install also sets Lens for Jira to start when you sign in to your computer. It starts in the background and opens no browser, so when you open the app it is already running and the page opens at once. Turn it off or on under **Settings**, **This computer**, with **Start Lens when I sign in**; running the install line again keeps your choice. To have the page open in your browser at sign-in as well, turn on **Open Lens in the browser too** under it, which is off at first. On macOS the page opens at most once in twelve hours unless the Mac was restarted, and turning this on counts as one opening, so signing out and in again soon after opens none. Nothing here needs administrator rights:
 
 | System | What starts it | Where to see it |
 |---|---|---|
@@ -98,6 +98,22 @@ The install also sets Lens for Jira to start when you sign in to your computer. 
 | Linux | an autostart entry, `~/.config/autostart/lens-for-jira.desktop` | your desktop's startup applications |
 
 On macOS, a copy started this way that stops with an error is started again after 30 seconds; one stopped with `--stop` stays stopped until the next sign-in. Turning it off in Task Manager shows as off in Settings, and turning it on in Settings turns it on again. On macOS use the switch in Settings rather than the one in Login Items, which Settings cannot read.
+
+## Notifications
+
+Lens for Jira can show a notification on your desktop when someone mentions you in a comment or in a new issue, assigns an issue to you, or comments on an issue you are assigned, reported or watch. It can also tell you when one of those issues changes status, which is off at first. What you do yourself is never told.
+
+They are off until you turn them on: press **Turn on** when Home offers it, or go to **Settings**, **Notifications**, and turn on **Desktop notifications**. Your browser asks whether to allow them, so choose to allow. The same place has a switch for each kind and **Send a test**.
+
+Lens looks once a minute while a tab of it is open, even behind other windows. With no tab open it tells you nothing. To have a tab open after you restart, turn on **Open Lens in the browser too** under **Settings**, **This computer**.
+
+A notification names the person, the issue's key and its title, or the new status when an issue moves. Press it to open the issue. When more than three issues have news at once, one notification tells you about all of them. The words of a comment stay out unless you turn on **Show the comment's words**. Your system keeps the notifications it shows in a list of its own, outside what Lens encrypts, and may show them on a locked screen.
+
+If none appears, press **Send a test** and check three places:
+
+- The browser's permission for the address Lens opens at. In Chrome and Edge it is under the icon at the left of the address. While it is blocked, the switch in Settings cannot be turned on and says so.
+- The browser's own entry in your system's settings: **System Settings**, **Notifications** on macOS, or **Settings**, **System**, **Notifications** on Windows. Allow notifications for the browser there, and check that Focus or Do not disturb is not holding them back.
+- The browser's performance settings. A browser that puts unused tabs to sleep can stop the notifications. In Chrome and Edge, add the address Lens opens at under **Always keep these sites active**.
 
 ## Updates
 
