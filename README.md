@@ -1,6 +1,6 @@
 # Lens for Jira
 
-Lens for Jira is a local app that reads your Jira Cloud boards and shows them in your browser: your day, the board, the backlog, the stand-up and the releases. It runs on your own computer, talks only to your Jira site, and keeps your API token in the system's protected store.
+Lens for Jira is a local app that reads your Jira Cloud boards and shows them in your browser: your day, the board, the backlog, the stand-up and the releases. It runs on your own computer, talks only to your Jira site, and keeps your API token in the system's protected store. "Create a poker room", in the backlog, opens a planning poker page in your browser with the key and the title of the stories you choose, only when you press it. Settings changes or removes that page, and on Linux you set it there first.
 
 This repository holds the installers and the releases. Installing needs no administrator rights and nothing installed first: the installer brings its own copy of Node.
 
