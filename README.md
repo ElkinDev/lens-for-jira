@@ -1,6 +1,6 @@
 # Lens for Jira
 
-Lens for Jira is a local app that reads your Jira Cloud boards and shows them in your browser: your day, the board, the backlog, the stand-up and the releases. It runs on your own computer, talks only to your Jira site, and keeps your API token in the system's protected store. "Create a poker room", in the backlog, opens a planning poker page in your browser with the key and the title of the stories you choose, only when you press it. Settings changes or removes that page, and on Linux you set it there first.
+Lens for Jira is a local app that reads your Jira Cloud boards and shows them in your browser: your day, the board, the backlog, the stand-up and the releases. It runs on your own computer, talks to your Jira site, and keeps your API token in the system's protected store. It also asks your company's public website for its logo, to show it beside the board's name: it sends only the website's address, nothing about you or your Jira, and stops asking when you choose another logo in Settings. Lens asks again after about a day when it found no logo, and about once a month when it did. "Create a poker room", in the backlog, opens a planning poker page in your browser with the key and the title of the stories you choose, only when you press it. Settings changes or removes that page, and on Linux you set it there first.
 
 This repository holds the installers and the releases. Installing needs no administrator rights and nothing installed first: the installer brings its own copy of Node.
 
@@ -69,7 +69,7 @@ On macOS and Windows the installer starts Lens for Jira when it finishes (unless
 2. Type the email you sign in to Jira with.
 3. Press **Paste token**. A window of your system opens: paste the token there and confirm.
 4. Pick the board you work on. When the link you typed in step 1 was a board's, that board is already picked.
-5. Optionally, pick the logo Lens for Jira shows.
+5. Keep the logo Lens for Jira found on your company's public website, or choose another one: another website's icon, an image of yours or the project's icon in Jira.
 
 The token goes from that window straight to the system's protected store, the login keychain on macOS and a file only your Windows account can decrypt on Windows, and never passes through the web page. Lens for Jira checks it against Jira before it moves on to the board. You can change the board later under **Settings**, **Board**.
 
@@ -83,7 +83,7 @@ When the token expires, or to change the account, choose **Disconnect from Jira*
 & "$env:LOCALAPPDATA\lens-for-jira\bin\lens-for-jira.cmd" --connect              # Windows
 ```
 
-The app keeps running in the background after the browser opens, with no terminal or console window; on macOS and Windows its lines go to `launcher.log` in the program folder. To stop it, run the same command with `--stop`.
+The app keeps running in the background after the browser opens, with no terminal or console window; on macOS and Windows its lines go to `launcher.log` in the program folder. While it runs, its icon is in the menu bar on macOS and in the notification area on Windows, with **Open Lens** and **Quit Lens**; `LFJ_STATUS_ICON=none` in its environment leaves the icon out. You can also stop it by running the same command with `--stop`.
 
 To try it without a Jira account, add `--mode=demo`: it starts on made-up data.
 

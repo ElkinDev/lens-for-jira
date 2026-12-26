@@ -1,8 +1,9 @@
 #!/bin/bash
 # Removes Lens for Jira from this Mac or Linux machine: stops it, then removes its versions, its
-# own Node, the launcher and its log, the app icon or desktop entry, and the start at sign-in (the
-# LaunchAgent, unloaded first, or the autostart entry). Settings, cache, logs and the token in the
-# keychain are kept unless --purge is given, which removes them too.
+# own Node, the launcher and its log, the app icon or desktop entry, on a Mac the app that finds the
+# page that is open, and the start at sign-in (the LaunchAgent, unloaded first, or the autostart
+# entry). Settings, cache, logs and the token in the keychain are kept unless --purge is given,
+# which removes them too.
 #
 #   curl -fsSL https://raw.githubusercontent.com/ElkinDev/lens-for-jira/main/uninstall.sh | bash
 #   curl -fsSL https://raw.githubusercontent.com/ElkinDev/lens-for-jira/main/uninstall.sh | bash -s -- --purge
@@ -62,6 +63,14 @@ for item in versions runtime bin launcher.mjs launcher.log current.json update.j
     remove "$ROOT/$item"
 done
 remove "$ENTRY"
+# The app that brings the open page to the front on a Mac, in the folder of the data as
+# status-icon-mac-page.sh reads it, and what a look that was killed left beside it. LFJ_HOME may name
+# a folder where the person keeps a page-app of their own, so anything else in it stays.
+PAGE_APP="${LFJ_HOME:-$DATA}/page-app"
+for item in "$PAGE_APP/Lens for Jira.app" "$PAGE_APP"/lens-look.??????; do
+    remove "$item"
+done
+[ -n "$DRY" ] || rmdir "$PAGE_APP" 2>/dev/null || true
 if [ -z "$PURGE" ]; then
     [ -n "$DRY" ] || rmdir "$ROOT" 2>/dev/null || true
     say ""
