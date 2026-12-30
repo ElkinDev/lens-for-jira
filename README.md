@@ -14,7 +14,7 @@ The video and the pictures come from the built-in demo (`--mode=demo`): the team
 
 | | |
 |---|---|
-| [![Home](media/home.png)](media/home.png)<br>**Home**: what needs you today, the team's load and what changed lately. | [![The board with an issue open](media/board-issue-sheet.png)](media/board-issue-sheet.png)<br>**Board**: an issue open in its sheet, over the sprint's columns. |
+| [![Home](media/home.png)](media/home.png)<br>**Home**: what needs you today, the team's load and what changed lately. | [![The board with an issue open](media/board-issue-sheet.png)](media/board-issue-sheet.png)<br>**Board**: an issue open in its sheet, over the sprint's columns. It opens on its comments, newest first, and a button turns the order. |
 | [![Active sprint, map by person](media/active-sprint-map.png)](media/active-sprint-map.png)<br>**Active sprint**: the map by person, one row per owner. | [![Dashboard](media/dashboard.png)](media/dashboard.png)<br>**Dashboard**: the last days, the sprint at a glance, burndown and workload. |
 | [![A release](media/release.png)](media/release.png)<br>**Release**: one version's issues, progress and burn-up. | [![Timeline](media/timeline-story-map.png)](media/timeline-story-map.png)<br>**Timeline**: the story map, where each sprint's stories came from. |
 | [![Stand-up](media/stand-up.png)](media/stand-up.png)<br>**Stand-up**: what is worth raising, then one turn per person. | [![Welcome screen](media/welcome.png)](media/welcome.png)<br>**Welcome**: the first step of connecting to your Jira. |
@@ -89,7 +89,11 @@ To try it without a Jira account, add `--mode=demo`: it starts on made-up data.
 
 ## Start when you sign in
 
-The install also sets Lens for Jira to start when you sign in to your computer. It starts in the background and opens no browser, so when you open the app it is already running and the page opens at once. Turn it off or on under **Settings**, **This computer**, with **Start Lens when I sign in**; running the install line again keeps your choice. To have the page open in your browser at sign-in as well, turn on **Open Lens in the browser too** under it, which is off at first. On macOS the page opens at most once in twelve hours unless the Mac was restarted, and turning this on counts as one opening, so signing out and in again soon after opens none. Nothing here needs administrator rights:
+The install also sets Lens for Jira to start when you sign in to your computer. It starts in the background and opens no browser, so when you open the app it is already running and the page opens at once. Turn it off or on under **Settings**, **This computer**, with **Start Lens when I sign in**; running the install line again keeps your choice. To have the page open in your browser at sign-in as well, turn on **Open Lens in the browser too** under it, which is off at first. On macOS the page opens at most once in twelve hours unless the Mac was restarted, and turning this on counts as one opening, so signing out and in again soon after opens none. Nothing here needs administrator rights.
+
+Both switches are also on Home, with the desktop notifications, in a card named **Set up Lens**: press **Turn on** there. The card shows while something in it can still be turned on. Once all of it is on, or after you press **Hide**, it does not come back by itself; **Set up Lens** in the account menu opens it at any time.
+
+What starts Lens on each system:
 
 | System | What starts it | Where to see it |
 |---|---|---|
@@ -103,9 +107,9 @@ On macOS, a copy started this way that stops with an error is started again afte
 
 Lens for Jira can show a notification on your desktop when someone mentions you in a comment or in a new issue, assigns an issue to you, or comments on an issue you are assigned, reported or watch. It can also tell you when one of those issues changes status, which is off at first. What you do yourself is never told.
 
-They are off until you turn them on: press **Turn on** when Home offers it, or go to **Settings**, **Notifications**, and turn on **Desktop notifications**. Your browser asks whether to allow them, so choose to allow. The same place has a switch for each kind and **Send a test**.
+They are off until you turn them on: press **Turn on** beside **Desktop notifications** in **Set up Lens** on Home, or go to **Settings**, **Notifications**, and turn on **Desktop notifications**. Your browser asks whether to allow them, so choose to allow. The same place has a switch for each kind and **Send a test**.
 
-Lens looks once a minute while a tab of it is open, even behind other windows. With no tab open it tells you nothing. To have a tab open after you restart, turn on **Open Lens in the browser too** under **Settings**, **This computer**.
+Lens looks once a minute while a tab of it is open, even behind other windows. With no tab open it tells you nothing. To have a tab open after you restart, turn on **Open Lens in the browser too**, in **Set up Lens** on Home or under **Settings**, **This computer**.
 
 A notification names the person, the issue's key and its title, or the new status when an issue moves. Press it to open the issue. When more than three issues have news at once, one notification tells you about all of them. The words of a comment stay out unless you turn on **Show the comment's words**. Your system keeps the notifications it shows in a list of its own, outside what Lens encrypts, and may show them on a locked screen.
 
