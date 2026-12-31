@@ -6,7 +6,7 @@ This repository holds the installers and the releases. Installing needs no admin
 
 ## See it
 
-![Lens for Jira in use: Home, the active sprint, an issue opened and closed, the map by person, the dashboard, a release and the timeline](media/walkthrough-animated.png)
+![Lens for Jira in use: Home, the active sprint, an issue opened and closed, the sprint by person, the dashboard, a release and the timeline](media/walkthrough-animated.png)
 
 [Watch the same tour as an MP4 video](media/walkthrough.mp4) (43 seconds, no sound).
 
@@ -15,9 +15,9 @@ The video and the pictures come from the built-in demo (`--mode=demo`): the team
 | | |
 |---|---|
 | [![Home](media/home.png)](media/home.png)<br>**Home**: what needs you today, the team's load and what changed lately. | [![The board with an issue open](media/board-issue-sheet.png)](media/board-issue-sheet.png)<br>**Board**: an issue open in its sheet, over the sprint's columns. It opens on its comments, newest first, and a button turns the order. |
-| [![Active sprint, map by person](media/active-sprint-map.png)](media/active-sprint-map.png)<br>**Active sprint**: the map by person, one row per owner. | [![Dashboard](media/dashboard.png)](media/dashboard.png)<br>**Dashboard**: the last days, the sprint at a glance, burndown and workload. |
+| [![Active sprint, the board](media/active-sprint-board.png)](media/active-sprint-board.png)<br>**Active sprint**: Person and Epic draw panels that fold, one per person or epic. | [![Dashboard](media/dashboard.png)](media/dashboard.png)<br>**Dashboard**: the last days, the sprint at a glance, burndown and workload. |
 | [![A release](media/release.png)](media/release.png)<br>**Release**: one version's issues, progress and burn-up. | [![Timeline](media/timeline-story-map.png)](media/timeline-story-map.png)<br>**Timeline**: the story map, where each sprint's stories came from. |
-| [![Stand-up](media/stand-up.png)](media/stand-up.png)<br>**Stand-up**: what is worth raising, then one turn per person. | [![Welcome screen](media/welcome.png)](media/welcome.png)<br>**Welcome**: the first step of connecting to your Jira. |
+| [![Stand-up](media/stand-up.png)](media/stand-up.png)<br>**Stand-up**: how the sprint stands, what is worth raising, then one turn per person. | [![Welcome screen](media/welcome.png)](media/welcome.png)<br>**Welcome**: the first step of connecting to your Jira. |
 | [![The board in the dark theme](media/board-dark.png)](media/board-dark.png)<br>**Dark theme**: the same board in the dark theme, which follows your system or the one you pick. | |
 
 ## Install
@@ -125,7 +125,7 @@ Lens for Jira checks this repository's latest release when it starts and every s
 
 The check sends nothing about you or your Jira: one request to GitHub's releases API, with no account, and when a newer release is there, the download of its manifest and archive from this repository. Turn it off under **Settings**, **This computer**, with **Update automatically**, or install with `--no-auto-update` (macOS and Linux) or `$env:LFJ_NO_AUTO_UPDATE = "1"` (Windows). Running the install line again always updates to the latest release, and keeps your settings, data and token.
 
-To go back to an older release, install it by version with the downgrade allowed: `curl -fsSL .../install.sh | LFJ_ALLOW_DOWNGRADE=1 bash -s -- --version X.Y.Z` on macOS and Linux, or `$env:LFJ_VERSION = "X.Y.Z"; $env:LFJ_ALLOW_DOWNGRADE = "1"` before the line on Windows. The version you left is then never offered again, so the app stays on the older one, while a release newer than the one you left is still offered. Running the install line again without `--version` brings back the latest release, the one you left included.
+To go back to an older release, install it by version with the downgrade allowed: `curl -fsSL .../install.sh | LFJ_ALLOW_DOWNGRADE=1 bash -s -- --version X.Y.Z` on macOS and Linux, or `$env:LFJ_VERSION = "X.Y.Z"; $env:LFJ_ALLOW_DOWNGRADE = "1"` before the line on Windows. The version you left is then never offered again, so the app stays on the older one, while a release newer than the one you left is still offered. Running the install line again without `--version` brings back the latest release, the one you left included. After going back to 0.1.13, comments that were not sent yet do not show there; they stay on this computer and show again when Lens is updated.
 
 ## How a release is checked
 
